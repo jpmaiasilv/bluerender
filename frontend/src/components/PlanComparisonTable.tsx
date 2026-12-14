@@ -76,6 +76,13 @@ export function PlanComparisonTable() {
           </tr>
 
           <tr className="border-b border-border">
+            <td className="px-4 py-3 text-left text-ink-secondary">{rows.management}</td>
+            {PLANS.map((plan) => (
+              <CheckCell key={plan.id} ok={hasFeature(plan, 'management') || hasFeature(plan, 'allStarter') || hasFeature(plan, 'allPro')} />
+            ))}
+          </tr>
+
+          <tr className="border-b border-border">
             <td className="px-4 py-3 text-left text-ink-secondary">{rows.imagemPorTexto}</td>
             {PLANS.map((plan) => (
               <CheckCell key={plan.id} ok={hasFeature(plan, 'imagemPorTexto') || hasFeature(plan, 'allStarter') || hasFeature(plan, 'allPro')} />

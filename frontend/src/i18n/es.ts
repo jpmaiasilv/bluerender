@@ -140,6 +140,14 @@ export const es: Messages = {
   upgrade: {
     button: 'Mejorar Plan',
   },
+  managementPaywall: {
+    badge: 'Planes de pago',
+    title: 'La Gestión forma parte de los planes de pago',
+    body: 'Organiza tu estudio en el mismo lugar donde creas tus renders. Disponible en los planes Starter, Pro y Studio.',
+    features: ['Clientes', 'Proyectos con etapas y fechas', 'Finanzas', 'Kanban de obras'],
+    cta: 'Ver planes y suscribirme',
+    note: 'Si ya usaste la Gestión antes, tus datos siguen guardados y vuelven en cuanto te suscribas.',
+  },
   home: {
     greeting: '¡Hola!',
     subtitle: '¿Qué te gustaría crear hoy?',
@@ -383,6 +391,7 @@ export const es: Messages = {
     features: {
       renderIA: 'Renderizado arquitectónico con IA',
       plantaHumanizada: 'Planta Humanizada',
+      management: 'Gestión del estudio: clientes, proyectos, finanzas y kanban',
       imagemPorTexto: 'Imagen por Texto',
       upscale: 'Upscale',
       upscaleAdvanced: 'Upscale avanzado',
@@ -436,6 +445,7 @@ export const es: Messages = {
       monthlyCredits: 'Créditos mensuales',
       renderIA: 'Render IA',
       plantaHumanizada: 'Planta Humanizada',
+      management: 'Gestión (clientes, proyectos, finanzas, kanban)',
       imagemPorTexto: 'Imagen por Texto',
       videoIa: 'Video IA',
       multiangulo: 'Multiángulo',

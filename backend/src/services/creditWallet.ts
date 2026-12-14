@@ -55,6 +55,8 @@ export interface WalletBackend {
   capture(userId: string, reservationId: string, amount?: number): Promise<{ captured: number; captureId: string; refunded: number; refundId: string | null; balanceAfter: number; reused: boolean }>;
   refund(userId: string, reservationId: string, reason: string): Promise<{ refunded: number; refundId: string; balanceAfter: number; reused: boolean }>;
   credit(userId: string, amount: number, reason: string, tool: string, idempotencyKey: string | null): Promise<number>;
+  /** Sets the spendable balance to exactly `target` (creating the wallet if needed). Idempotent per key. */
+  resetTo(userId: string, target: number, reason: string, idempotencyKey: string): Promise<{ balanceAfter: number; reused: boolean }>;
   pending(olderThanSeconds: number, userId?: string): Promise<PendingReservation[]>;
   ledgerForGeneration(userId: string, generationId: string): Promise<LedgerMovement[]>;
 }
@@ -127,6 +129,11 @@ export class SupabaseWalletBackend implements WalletBackend {
   async credit(userId: string, amount: number, reason: string, tool: string, idempotencyKey: string | null): Promise<number> {
     const r = await this.rpc<{ balance_after: number }>('wallet_credit', { p_user: userId, p_amount: amount, p_reason: reason, p_tool: tool, p_idempotency_key: idempotencyKey, p_metadata: {} });
     return r.balance_after;
+  }
+
+  async resetTo(userId: string, target: number, reason: string, idempotencyKey: string) {
+    const r = await this.rpc<{ balance_after: number; reused: boolean }>('wallet_reset_to', { p_user: userId, p_target: target, p_reason: reason, p_idempotency_key: idempotencyKey, p_metadata: {} });
+    return { balanceAfter: r.balance_after, reused: r.reused };
   }
 
   async pending(olderThanSeconds: number, userId?: string): Promise<PendingReservation[]> {
@@ -265,6 +272,22 @@ export class MemoryWalletBackend implements WalletBackend {
     w.balance += amount;
     this.add({ userId, generationId: null, idempotencyKey, type: 'credit', amount, balanceBefore: before, balanceAfter: w.balance, reason, tool, reservationId: null });
     return w.balance;
+  }
+
+  private readonly resetKeys = new Set<string>();
+
+  async resetTo(userId: string, target: number, reason: string, idempotencyKey: string) {
+    if (!Number.isInteger(target) || target < 0) throw new WalletRuleError('invalid_amount');
+    if (!this.wallets.has(userId)) this.wallets.set(userId, { balance: 0, reserved: 0 });
+    const w = this.wallet(userId);
+    if (this.resetKeys.has(idempotencyKey)) return { balanceAfter: w.balance, reused: true };
+    this.resetKeys.add(idempotencyKey);
+    const before = w.balance;
+    if (target !== before) {
+      w.balance = target;
+      this.add({ userId, generationId: null, idempotencyKey, type: 'adjustment', amount: target - before, balanceBefore: before, balanceAfter: target, reason, tool: 'plan', reservationId: null });
+    }
+    return { balanceAfter: target, reused: false };
   }
 
   async pending(olderThanSeconds: number, userId?: string): Promise<PendingReservation[]> {
@@ -429,6 +452,19 @@ export async function grantCredits(userId: string, amount: number, reason: strin
     const backend = await getWalletBackend();
     await backend.ensure(userId, walletSignupBonusCredits());
     return await backend.credit(userId, amount, reason, tool, idempotencyKey);
+  } catch (err) {
+    throw walletUnavailable(err);
+  }
+}
+
+/**
+ * Sets the user's spendable balance to exactly `target` — used by plan refills
+ * ("zera e volta para 600") and by plan endings (back to 0). Idempotent per key.
+ */
+export async function resetCreditsTo(userId: string, target: number, reason: string, idempotencyKey: string): Promise<{ balanceAfter: number; reused: boolean }> {
+  try {
+    const backend = await getWalletBackend();
+    return await backend.resetTo(userId, target, reason, idempotencyKey);
   } catch (err) {
     throw walletUnavailable(err);
   }

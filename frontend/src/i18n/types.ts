@@ -173,6 +173,15 @@ export interface Messages {
   upgrade: {
     button: string;
   };
+  /** Shown instead of a paid-only area (Gestão) to an account without a paid plan. */
+  managementPaywall: {
+    badge: string;
+    title: string;
+    body: string;
+    features: string[];
+    cta: string;
+    note: string;
+  };
   home: {
     greeting: string;
     subtitle: string;
@@ -366,6 +375,7 @@ export interface Messages {
       monthlyCredits: string;
       renderIA: string;
       plantaHumanizada: string;
+      management: string;
       imagemPorTexto: string;
       videoIa: string;
       multiangulo: string;

@@ -4,6 +4,22 @@ import { serverLogger } from '../lib/logger';
 import { AuthenticatedRequest, requireAuth } from '../middleware/requireAuth';
 import { getWalletBalance, grantCredits } from '../services/creditWallet';
 import { isProduction } from '../config/runtimeEnvironment';
+import { getEffectivePlan, syncPlanForUser } from '../services/planCredits';
+import { PLAN_MONTHLY_CREDITS } from '../config/billingPlans';
+
+/**
+ * Applies anything due for this user before answering (a plan waiting for their
+ * e-mail, a monthly refill, a plan that ended) — so a sleeping server or a
+ * missed scheduler pass never shows them a stale balance. Never blocks the
+ * response: a failure is logged and the scheduler retries.
+ */
+async function syncPlanQuietly(req: AuthenticatedRequest): Promise<void> {
+  try {
+    await syncPlanForUser(req.user!);
+  } catch (err) {
+    serverLogger.error('Plan sync failed (scheduler will retry)', err instanceof Error ? err.message : String(err));
+  }
+}
 
 export const walletRouter = Router();
 
@@ -21,9 +37,26 @@ function sendWalletError(res: Response, err: unknown): void {
 /** The signed-in user's OWN spendable balance — the user id comes from the verified token, never from the request. */
 walletRouter.get('/wallet', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
+    await syncPlanQuietly(req);
     res.json({ balance: await getWalletBalance(req.user!.id) });
   } catch (err) {
     sendWalletError(res, err);
+  }
+});
+
+/** The signed-in user's current paid plan (null = free account). Source of truth for paid-only features. */
+walletRouter.get('/plan', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    await syncPlanQuietly(req);
+    const plan = await getEffectivePlan(req.user!.id);
+    res.json({
+      plan: plan
+        ? { id: plan.plan, source: plan.source, status: plan.status, accessUntil: plan.accessUntil, monthlyCredits: PLAN_MONTHLY_CREDITS[plan.plan] }
+        : null,
+    });
+  } catch (err) {
+    serverLogger.error('Could not read plan', err instanceof Error ? err.message : String(err));
+    res.status(503).json({ error: { code: 'PLAN_UNAVAILABLE', message: 'Could not read your plan right now.' } });
   }
 });
 

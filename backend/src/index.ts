@@ -35,6 +35,7 @@ import { upscaleRouter } from './routes/upscale';
 import { assertInfrastructureConfig, isProduction } from './config/runtimeEnvironment';
 import { getWalletBackend } from './services/creditWallet';
 import { startWalletReconciler } from './services/walletReconciler';
+import { startPlanRefillScheduler } from './services/planCredits';
 import { getGenerationStore } from './services/humanizedFloorplanStore';
 import { getFileStorage } from './storage/humanizedFloorplanFiles';
 import { getUpscaleStore } from './services/upscaleStore';
@@ -139,6 +140,10 @@ async function start(): Promise<void> {
     startWalletReconciler(async () => {
       await reconcileStaleGenerations();
     });
+    if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      // Monthly refills of yearly plans + end of plans granted by hand (every 10 min; idempotent).
+      startPlanRefillScheduler();
+    }
   });
 }
 

@@ -16,6 +16,7 @@ export type CommercialEngineTier = 'fast' | 'pro' | 'ultra';
 export type PlanFeatureKey =
   | 'renderIA'
   | 'plantaHumanizada'
+  | 'management'
   | 'imagemPorTexto'
   | 'upscale'
   | 'upscaleAdvanced'
@@ -94,12 +95,16 @@ export const PLANS: PlanDefinition[] = [
     availableEngineTiers: ['fast'],
     pricing: { BRL: { monthlyPrice: 49.9, annualPrice: 499 } },
     features: [
+      // The sales page card shows only the first 6 items: keep 'resolution2k' in
+      // them (the upsell page promises 2K); 'upscale' is listed after, so it still
+      // counts for the plans page and the comparison table.
       { key: 'renderIA' },
       { key: 'plantaHumanizada' },
+      { key: 'management' },
       { key: 'imagemPorTexto' },
-      { key: 'upscale' },
       { key: 'videoIaCompatible' },
       { key: 'resolution2k' },
+      { key: 'upscale' },
       { key: 'commercialUse' },
       { key: 'oneUser' },
     ],
@@ -117,6 +122,7 @@ export const PLANS: PlanDefinition[] = [
     features: [
       { key: 'allStarter' },
       { key: 'resolution4kPro' },
+      { key: 'management' },
       { key: 'plantaHumanizada' },
       { key: 'imagemPorTexto' },
       { key: 'videoIa' },
@@ -143,6 +149,7 @@ export const PLANS: PlanDefinition[] = [
     features: [
       { key: 'allPro' },
       { key: 'resolution4kStudio' },
+      { key: 'management' },
       { key: 'bestEngines' },
       { key: 'renderUltra', future: true },
       { key: 'videoIaAdvanced', future: true },

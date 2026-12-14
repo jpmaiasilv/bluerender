@@ -3,7 +3,8 @@ import { getSupabaseAdmin } from '../lib/supabaseAdmin';
 import { serverLogger } from '../lib/logger';
 
 export interface AuthenticatedRequest extends Request {
-  user?: { id: string; email: string | null };
+  /** emailConfirmed: Supabase has verified the user owns `email` (needed before handing them a plan granted to that e-mail). */
+  user?: { id: string; email: string | null; emailConfirmed: boolean };
 }
 
 /**
@@ -25,7 +26,7 @@ export async function requireAuth(req: AuthenticatedRequest, res: Response, next
       res.status(401).json({ error: { code: 'UNAUTHENTICATED', message: 'Invalid or expired session.' } });
       return;
     }
-    req.user = { id: data.user.id, email: data.user.email ?? null };
+    req.user = { id: data.user.id, email: data.user.email ?? null, emailConfirmed: Boolean(data.user.email_confirmed_at) };
     next();
   } catch (err) {
     serverLogger.error('requireAuth: could not verify session', err);

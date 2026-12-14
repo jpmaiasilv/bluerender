@@ -8,6 +8,7 @@ import { toolsByGroup } from '../config/tools';
 import type { ToolStatus } from '../config/tools';
 import type { PlanId } from '../config/plans';
 import { useLanguage } from '../i18n';
+import { useManagementAccess } from '../lib/billing/useManagementAccess';
 
 const STORAGE_KEY = 'render-lab:sidebar-collapsed';
 
@@ -117,6 +118,7 @@ interface Props {
 
 export function AppSidebar({ onOpenUpgrade }: Props) {
   const { messages } = useLanguage();
+  const managementAccess = useManagementAccess();
   const [collapsed, setCollapsed] = useState(loadCollapsed);
 
   function toggleCollapsed() {
@@ -195,8 +197,9 @@ export function AppSidebar({ onOpenUpgrade }: Props) {
             icon={tool.icon}
             label={messages.nav.items[tool.id]}
             collapsed={collapsed}
-            status={tool.status}
-            requiredPlan={tool.requiredPlan}
+            // Gestão is paid-only: a free organization sees the lock, and clicking opens the plans.
+            status={managementAccess === 'blocked' ? 'premium' : tool.status}
+            requiredPlan={managementAccess === 'blocked' ? 'starter' : tool.requiredPlan}
             onLockedClick={onOpenUpgrade}
           />
         ))}

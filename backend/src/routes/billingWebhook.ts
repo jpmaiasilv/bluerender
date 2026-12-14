@@ -4,6 +4,7 @@ import { getStripe, isStripeConfigured } from '../lib/stripe';
 import { getSupabaseAdmin, isSupabaseAdminConfigured } from '../lib/supabaseAdmin';
 import { isBillingInterval, isBillingPlanId } from '../config/billingPlans';
 import { serverLogger } from '../lib/logger';
+import { applyStripeInvoicePaid, applyStripeSubscriptionEnded } from '../services/planCredits';
 
 /**
  * Mounted separately from the rest of the API in index.ts, with express.raw()
@@ -73,6 +74,41 @@ async function handleEvent(event: Stripe.Event): Promise<void> {
         return;
       }
       await upsertSubscription(organizationId, subscription, subscription.metadata);
+      // Fired at the end of the paid period after a normal cancellation, or
+      // immediately when cancelled "now" (refund): paid credits end here.
+      if (event.type === 'customer.subscription.deleted') {
+        await applyStripeSubscriptionEnded({ id: subscription.id, metadata: subscription.metadata });
+      }
+      return;
+    }
+    // Money (or the start of a free trial) confirmed: set the subscriber's
+    // credits for this period. Requires `invoice.paid` to be enabled on the
+    // webhook endpoint in the Stripe dashboard.
+    case 'invoice.paid': {
+      const invoice = event.data.object as Stripe.Invoice;
+      const ref = invoice.parent?.subscription_details?.subscription;
+      if (!ref || !invoice.id) return;
+      const subscription = await getStripe().subscriptions.retrieve(typeof ref === 'string' ? ref : ref.id);
+      const organizationId = subscription.metadata?.organization_id;
+      if (!organizationId) {
+        serverLogger.error(`invoice.paid ${invoice.id}: subscription ${subscription.id} is missing organization_id metadata`);
+        return;
+      }
+      // Make sure the subscription row exists/is current before recording who gets the credits
+      // (invoice.paid can arrive before checkout.session.completed).
+      await upsertSubscription(organizationId, subscription, subscription.metadata);
+      const periodEndSeconds = subscription.items.data[0]?.current_period_end;
+      await applyStripeInvoicePaid({
+        invoiceId: invoice.id,
+        billingReason: invoice.billing_reason,
+        amountPaid: invoice.amount_paid,
+        subscription: {
+          id: subscription.id,
+          status: subscription.status,
+          metadata: subscription.metadata,
+          currentPeriodEnd: periodEndSeconds ? new Date(periodEndSeconds * 1000).toISOString() : null,
+        },
+      });
       return;
     }
     default:

@@ -140,6 +140,14 @@ export const en: Messages = {
   upgrade: {
     button: 'Upgrade',
   },
+  managementPaywall: {
+    badge: 'Paid plans',
+    title: 'Management is part of the paid plans',
+    body: 'Run your office in the same place where you create your renders. Available on the Starter, Pro and Studio plans.',
+    features: ['Clients', 'Projects with stages and dates', 'Finances', 'Project kanban'],
+    cta: 'See plans and subscribe',
+    note: 'If you used Management before, your data is still saved and comes back as soon as you subscribe.',
+  },
   home: {
     greeting: 'Hello!',
     subtitle: 'What would you like to create today?',
@@ -382,6 +390,7 @@ export const en: Messages = {
     features: {
       renderIA: 'AI architectural rendering',
       plantaHumanizada: 'Humanized Floor Plan',
+      management: 'Office management: clients, projects, finances and kanban',
       imagemPorTexto: 'Image from Text',
       upscale: 'Upscale',
       upscaleAdvanced: 'Advanced upscale',
@@ -435,6 +444,7 @@ export const en: Messages = {
       monthlyCredits: 'Monthly credits',
       renderIA: 'AI Render',
       plantaHumanizada: 'Humanized Floor Plan',
+      management: 'Management (clients, projects, finances, kanban)',
       imagemPorTexto: 'Image from Text',
       videoIa: 'AI Video',
       multiangulo: 'Multi-angle',

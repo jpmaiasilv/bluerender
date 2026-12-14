@@ -31,6 +31,7 @@ import { LoginPage } from './pages/auth/LoginPage';
 import { SignupPage } from './pages/auth/SignupPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
+import { ManagementGate } from './components/ManagementPaywall';
 import { AuthCallbackPage } from './pages/auth/AuthCallbackPage';
 
 // Lazy-loaded: pulls in recharts, which is otherwise unused by every other
@@ -84,17 +85,21 @@ export default function App() {
               <Route
                 path="/financeiro"
                 element={
-                  <Suspense fallback={null}>
-                    <FinancialPage />
-                  </Suspense>
+                  <ManagementGate>
+                    <Suspense fallback={null}>
+                      <FinancialPage />
+                    </Suspense>
+                  </ManagementGate>
                 }
               />
               <Route
                 path="/project-flow"
                 element={
-                  <Suspense fallback={null}>
-                    <ProjectFlowPage />
-                  </Suspense>
+                  <ManagementGate>
+                    <Suspense fallback={null}>
+                      <ProjectFlowPage />
+                    </Suspense>
+                  </ManagementGate>
                 }
               />
               <Route path="/projetos" element={<ProjectsPage />} />
